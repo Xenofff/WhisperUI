@@ -31,6 +31,7 @@
       "style.css",
       "package.json"
     ],
+    "extraFiles": [],
     "win": {
       "target": [
         {
