@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    />
+    <title>Whisper UI</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <h1>Whisper UI</h1>
+        <p class="subtitle">Транскрипция аудио с OpenAI Whisper</p>
+      </header>
+
+      <main class="main">
+        <!-- Source toggle -->
+        <section class="section">
+          <label class="label">Источник Whisper</label>
+          <div class="source-toggle">
+            <button id="sourceOpenAI" class="source-btn active">OpenAI API</button>
+            <button id="sourceGroq" class="source-btn">Groq API</button>
+            <button id="sourceLocal" class="source-btn">Локальная (LM Studio)</button>
+          </div>
+        </section>
+
+        <!-- OpenAI API Key -->
+        <section class="section" id="openaiSection">
+          <label class="label" for="apiKey">API ключ OpenAI</label>
+          <div class="input-row">
+            <input
+              type="password"
+              id="apiKey"
+              class="input"
+              placeholder="sk-..."
+              autocomplete="off"
+            />
+            <button id="toggleKeyBtn" class="btn btn-small" title="Показать/скрыть">
+              👁
+            </button>
+            <button id="validateKeyBtn" class="btn btn-small">Проверить</button>
+          </div>
+          <div id="keyStatus" class="status hidden"></div>
+        </section>
+
+        <!-- Groq API Key -->
+        <section class="section hidden" id="groqSection">
+          <label class="label" for="groqKey">API ключ Groq</label>
+          <div class="input-row">
+            <input
+              type="password"
+              id="groqKey"
+              class="input"
+              placeholder="gsk_..."
+              autocomplete="off"
+            />
+            <button id="toggleGroqBtn" class="btn btn-small" title="Показать/скрыть">
+              👁
+            </button>
+            <button id="validateGroqBtn" class="btn btn-small">Проверить</button>
+          </div>
+          <div id="groqStatus" class="status hidden"></div>
+        </section>
+
+        <!-- Local LM Studio -->
+        <section class="section hidden" id="localSection">
+          <label class="label" for="localUrl">Адрес LM Studio сервера</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="localUrl"
+              class="input"
+              placeholder="http://localhost:1234"
+              value="http://localhost:1234"
+            />
+            <button id="testLocalBtn" class="btn btn-small">Тест</button>
+          </div>
+          <div id="localStatus" class="status hidden"></div>
+        </section>
+
+        <!-- File selection -->
+        <section class="section">
+          <label class="label">Аудиофайл</label>
+          <div class="input-row">
+            <button id="selectFileBtn" class="btn">Выберите файл...</button>
+            <span id="fileName" class="file-name">Файл не выбран</span>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="section settings-grid">
+          <div>
+            <label class="label" for="language">Язык</label>
+            <select id="language" class="select">
+              <option value="">Автоопределение</option>
+              <option value="ru">Русский</option>
+              <option value="en">English</option>
+              <option value="de">Deutsch</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="model">Модель</label>
+            <select id="model" class="select">
+              <optgroup id="openaiModels" label="OpenAI">
+                <option value="whisper-1">whisper-1</option>
+                <option value="gpt-4o-mini-transcribe">gpt-4o-mini-transcribe</option>
+                <option value="gpt-4o-transcribe">gpt-4o-transcribe</option>
+              </optgroup>
+              <optgroup id="groqModels" label="Groq" class="hidden">
+                <option value="whisper-large-v3">whisper-large-v3</option>
+                <option value="whisper-large-v3-turbo">whisper-large-v3-turbo</option>
+                <option value="distil-whisper-large-v3-en">distil-whisper-large-v3-en</option>
+              </optgroup>
+              <optgroup id="localModels" label="Локальная модель" class="hidden">
+                <option value="whisper">whisper (по умолчанию)</option>
+              </optgroup>
+            </select>
+          </div>
+        </section>
+
+        <!-- Text limits -->
+        <section class="section settings-grid">
+          <div>
+            <label class="label" for="charsPerLine">
+              Символов в строке: <span id="charsValue">0</span>
+            </label>
+            <div class="slider-row">
+              <input
+                type="range"
+                id="charsPerLine"
+                class="slider"
+                min="0"
+                max="200"
+                value="0"
+                step="5"
+              />
+              <span class="slider-hint">0 = без ограничений</span>
+            </div>
+          </div>
+          <div>
+            <label class="label" for="wordsPerLine">
+              Слов в строке: <span id="wordsValue">0</span>
+            </label>
+            <div class="slider-row">
+              <input
+                type="range"
+                id="wordsPerLine"
+                class="slider"
+                min="0"
+                max="50"
+                value="0"
+                step="1"
+              />
+              <span class="slider-hint">0 = без ограничений</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Output format -->
+        <section class="section">
+          <label class="label">Формат вывода</label>
+          <div class="source-toggle output-toggle">
+            <button id="formatText" class="source-btn active">Текст</button>
+            <button id="formatSrt" class="source-btn">SRT (субтитры)</button>
+          </div>
+        </section>
+
+        <!-- Transcribe button -->
+        <section class="section">
+          <button id="transcribeBtn" class="btn btn-primary" disabled>
+            Транскрибировать
+          </button>
+          <div id="progress" class="hidden">
+            <div class="spinner"></div>
+            <span>Обработка...</span>
+          </div>
+        </section>
+
+        <!-- Result -->
+        <section class="section result-section hidden" id="resultSection">
+          <div class="result-header">
+            <label class="label">Результат</label>
+            <div class="result-actions">
+              <button id="copyBtn" class="btn btn-small">Копировать</button>
+              <button id="saveBtn" class="btn btn-small">Сохранить .txt</button>
+            </div>
+          </div>
+          <textarea
+            id="result"
+            class="textarea"
+            readonly
+            placeholder="Результат транскрипции появится здесь..."
+          ></textarea>
+        </section>
+      </main>
+    </div>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
